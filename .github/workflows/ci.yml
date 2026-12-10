@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyflakes
+
+      - name: Install Chromium (Playwright)
+        run: |
+          python -m playwright install --with-deps chromium
+
+      - name: Compile check
+        run: python -m py_compile speechma_api.py
+
+      - name: Lint (pyflakes)
+        run: python -m pyflakes speechma_api.py
+
+      - name: Import and health smoke test
+        run: |
+          python - <<'PY'
+          import speechma_api
+          assert speechma_api.app is not None
+          routes = {getattr(r, "path", "") for r in speechma_api.app.routes}
+          for path in ["/tts", "/clone", "/design", "/changer", "/stt",
+                       "/music", "/sfx", "/song", "/lyrics", "/health"]:
+              assert path in routes, f"missing route {path}"
+          print("routes ok:", sorted(routes))
+          PY
