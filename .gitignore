@@ -1,0 +1,5 @@
+.vscode/*
+__pycache__/*
+.freebuff/*
+.cloud-attachments/*
+generated_audio/*
